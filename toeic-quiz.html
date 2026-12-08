@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TOEIC 문법 퀴즈</title>
+<meta name="claude:search" content="TOEIC Part 5 문법 문제를 단원별로 푸는 퀴즈 페이지입니다. to부정사, 동명사, 분사, 전치사, 접속사, 관계사, 비교 구문과 Actual Test 문제를 고르고, OMR 답안지처럼 생긴 동그라미를 눌러 답하면 바로 정답과 해설이 나옵니다. 점수와 오답 다시 풀기가 있는 영어 문법 연습 앱입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 차분하고 집중되는 시험장. 군더더기 없이 문제와 답만.
+   IDEA: TOEIC OMR 답안지 — 붉은 칸선, 검은 사인펜으로 칠하는 동그라미.
+   PICTURE: 문제 카드 자체 + A~D 마킹 버블 + 상단 답안 번호 열.
+   COLOUR and TYPE: 흰 종이, 답안지 붉은색 #d6334a, 먹색 잉크; 밤엔 짙은 남색 종이. 문장은 Source Serif, UI는 Noto Sans KR.
+   LAYOUT: 단원 칩 한 줄 → 문제 카드 → 진행 버블 줄. 600px 이하에선 한 열. */
+:root{color-scheme:light dark;--bg:light-dark(#fbf8f6,#12141c);--paper:light-dark(#fff,#1b1e29);--ink:light-dark(#1c1b20,#ece9f0);--mute:light-dark(#6d6872,#a19cab);--line:light-dark(#f0c9cf,#4a2a33);--red:light-dark(#d6334a,#ff6b7f);--ok:light-dark(#1d7a55,#4fd39a);--okbg:light-dark(#e6f5ee,#183428);--nobg:light-dark(#fdebee,#3a1d24)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,14px) 64px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 20px;border-bottom:2px solid var(--red);padding-bottom:12px}
+h1{margin:0;font-size:clamp(28px,5vw,40px);line-height:1.05;font-weight:900;letter-spacing:-.02em}
+h1 span{color:var(--red)}
+.sub{color:var(--mute);font-size:14px;margin:4px 0 0}
+.score{font-size:14px;color:var(--mute);text-align:right;white-space:nowrap}
+.score b{font-size:22px;color:var(--ink)}
+.sets{display:flex;gap:8px;overflow-x:auto;padding:16px 0 6px;scroll-snap-type:x proximity}
+.sets button{flex:none;border:1.5px solid var(--line);background:var(--paper);border-radius:999px;padding:9px 14px;min-height:44px;font-size:14px;white-space:nowrap;scroll-snap-align:start}
+.sets button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.opts{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:14px;color:var(--mute);padding:6px 0 0}
+.opts label{display:flex;gap:6px;align-items:center;min-height:36px;cursor:pointer}
+.opts input{width:18px;height:18px;accent-color:var(--red)}
+.opts .pill{border:0;background:none;color:var(--red);text-decoration:underline;padding:8px 4px}
+</style>
+<header>
+  <div>
+    <h1>TOEIC <span>Part 5</span> 문법 퀴즈</h1>
+    <p class="sub">교재 사진 속 문제 144개 · to부정사부터 비교 구문, Actual Test까지</p>
+  </div>
+  <div class="score" id="score"></div>
+</header>
+<nav class="sets" id="sets" aria-label="단원 선택"></nav>
+<div class="opts">
+  <label><input type="checkbox" id="shuffle"> 문제 순서 섞기</label>
+  <label><input type="checkbox" id="instant" checked> 고르면 바로 채점</label>
+  <button class="pill" id="restart">처음부터 다시</button>
+</div>
+
+<style>
+.card{margin-top:18px;background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:clamp(18px,4vw,32px);box-shadow:0 10px 30px -18px light-dark(#d6334a55,#000)}
+.meta{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute)}
+.meta b{color:var(--red)}
+.q{font-family:"Source Serif 4",Georgia,serif;font-size:clamp(19px,2.6vw,23px);line-height:1.5;margin:14px 0 22px;font-weight:500}
+.blank{display:inline-block;min-width:5.5em;border-bottom:2.5px solid var(--red);text-align:center;color:var(--red);font-weight:600;transition:color .2s}
+.choices{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.ch{display:flex;align-items:center;gap:12px;text-align:left;background:none;border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;min-height:54px;font-size:17px;transition:border-color .15s,background .15s}
+.ch:hover:not(:disabled){border-color:var(--red)}
+.bub{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--red);color:var(--red);display:grid;place-items:center;font-size:13px;font-weight:700;transition:background .15s,color .15s}
+.ch.sel .bub{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.ch.right{border-color:var(--ok);background:var(--okbg)}
+.ch.right .bub{background:var(--ok);border-color:var(--ok);color:#fff}
+.ch.wrong{border-color:var(--red);background:var(--nobg)}
+.ch.wrong .bub{background:var(--red);color:#fff}
+.ch:disabled{cursor:default}
+.fb{margin-top:18px;border-radius:10px;padding:14px 16px;font-size:15px;display:none}
+.fb.show{display:block}
+.fb.ok{background:var(--okbg)}.fb.no{background:var(--nobg)}
+.fb strong{display:block;margin-bottom:2px}
+.fb.ok strong{color:var(--ok)}.fb.no strong{color:var(--red)}
+.nav{display:flex;gap:10px;justify-content:space-between;margin-top:20px}
+.btn{border:1.5px solid var(--line);background:var(--paper);border-radius:10px;padding:10px 18px;min-height:46px;font-weight:500}
+.btn.main{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.btn:disabled{opacity:.4;cursor:default}
+.keys{font-size:12px;color:var(--mute);margin-top:10px;text-align:center}
+@media(max-width:600px){.choices{grid-template-columns:minmax(0,1fr)}.keys{display:none}}
+</style>
+<section class="card" id="card" aria-live="polite"></section>
+
+<style>
+.sheet{margin-top:22px}
+.sheet h2{font-size:15px;margin:0 0 8px;color:var(--mute);font-weight:500}
+.dots{display:flex;flex-wrap:wrap;gap:6px}
+.dot{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:var(--paper);font-size:12px;padding:0;display:grid;place-items:center}
+.dot.cur{border:2.5px solid var(--ink);font-weight:700}
+.dot.o{background:var(--ok);border-color:var(--ok);color:#fff}
+.dot.x{background:var(--red);border-color:var(--red);color:#fff}
+.result{text-align:center;padding:10px 0}
+.big{font-size:clamp(48px,10vw,72px);font-weight:900;line-height:1;color:var(--red)}
+.result p{color:var(--mute);margin:8px 0 20px}
+.result .nav{justify-content:center;flex-wrap:wrap}
+.wl{text-align:left;margin-top:24px;border-top:1.5px solid var(--line)}
+.wl div{padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
+.wl em{font-style:normal;color:var(--ok);font-weight:700}
+.wl small{display:block;color:var(--mute);font-size:13px}
+</style>
+<section class="sheet">
+  <h2>답안지 — 번호를 누르면 그 문제로 이동</h2>
+  <div class="dots" id="dots"></div>
+</section>
+
+</div>
+<script>
+{
+// [문장(___ = 빈칸), 보기, 정답 index(0=A), 해설]
+const SETS=[
+{id:"u10a",name:"U10 to부정사 · 유형연습",qs:[
+["The software company ___ to attract more users with its new app.",["expects","recommends"],0,"expect + to부정사. recommend는 동명사나 목적어+to부정사를 취해요."],
+["Cloud technology enables employees ___ files from anywhere.",["will access","to access"],1,"enable + 목적어 + to부정사."],
+["Now is the perfect time ___ the office space for our employees.",["renovating","to renovate"],1,"명사(time)를 꾸미는 to부정사: ~할 시간."],
+["All visitors are ___ to wear safety helmets inside the factory.",["protected","required"],1,"be required to do: ~해야 한다."],
+["Blue Leaf Coffee is always ___ to serve fresh coffee to its customers.",["ready","delicious"],0,"be ready to do: ~할 준비가 되어 있다."],
+["The sales representative is accustomed to ___ abroad frequently.",["travel","traveling"],1,"be accustomed to의 to는 전치사 → 동명사."]]},
+{id:"u10",name:"U10 to부정사",qs:[
+["The Greenfield Library allows patrons ___ up to five books at once.",["borrowed","to borrow","will borrow","borrow"],1,"allow + 목적어 + to부정사."],
+["The downtown shopping mall is ___ to be crowded on Friday evenings.",["convenient","likely","capable","recent"],1,"be likely to do: ~할 것 같다. capable은 of와 씀."],
+["Lotus Bay Resort offers free dinner ___ in the guest's room upon request.",["serves","will be served","to be served","serving"],2,"dinner를 꾸미는 to부정사, 저녁은 '제공되는' 것이라 수동 to be served."],
+["___ attract more public attention, the advertisement used bold colors and images.",["Because of","So that","In order to","Unless"],2,"뒤에 동사원형(attract) → In order to. So that은 뒤에 절."],
+["Ms. Johansen, the senior designer, intends ___ a sportswear brand in the near future.",["to launch","launching","is launching","launched"],0,"intend + to부정사."],
+["Delivery drivers are advised ___ regular breaks during long trips.",["taking","taken","to take","can take"],2,"be advised to do (advise 목적어 to do의 수동)."],
+["Taurus Rentals requires every rental car ___ with a full tank of gas.",["returns","to return","is returned","to be returned"],3,"require 목적어 to do. 차는 '반납되는' 것 → to be returned."],
+["The old furniture is being sold at low prices ___ space for the latest models.",["creation","to create","created","will create"],1,"목적(~하기 위해)의 to부정사."],
+["The committee ___ to hold another vote before it announced the final results.",["invited","decided","enjoyed","advised"],1,"decide + to부정사. enjoy는 동명사, invite/advise는 목적어가 필요."],
+["In an ___ to reduce electricity consumption, please turn off the lights when leaving the office.",["output","instance","account","effort"],3,"in an effort to do: ~하기 위한 노력으로."]]},
+{id:"u11",name:"U11 동명사",qs:[
+["The board members postponed ___ the budget until the next meeting.",["to discuss","discussing","discuss","discussion"],1,"postpone + 동명사."],
+["___ customer feedback helps companies develop better products.",["Collect","Collecting","Collection","Collects"],1,"주어 자리 + 뒤에 목적어(customer feedback) → 동명사."],
+["Thank you for ___ your application for the open position at Next Media Group.",["submit","submitted","submitting","submission"],2,"전치사 for 뒤 + 목적어 있음 → 동명사."],
+["Reading various professional journals ___ helpful for staying updated in your field.",["are","is","being","to be"],1,"동명사 주어는 단수 취급 → is."],
+["___ updating your password regularly, you can keep your personal information safe.",["By","To","Over","For"],0,"by -ing: ~함으로써."],
+["Some employees are opposed to ___ the company to another city.",["relocate","relocating","relocated","relocation"],1,"be opposed to의 to는 전치사 + 목적어 있음 → 동명사."],
+["___ for the hotel lobby create a warm and welcoming atmosphere.",["Decorate","Decorated","Decorating","Decorations"],3,"동사 create(복수형)의 주어 → 복수 명사. Decorating이면 creates여야 해요."],
+["Bella Bistro decided to add vegetarian options to its menu after ___ the customer survey.",["completion","completed","completing","complete"],2,"전치사 after + 목적어 → 동명사."],
+["The navigation app ___ using a detour route due to heavy traffic on Highway 23.",["suggested","required","discovered","avoided"],0,"suggest + 동명사: 우회로 이용을 제안했다."],
+["Dr. Nabil Fahmy is known for ___ studying the daily lives of ancient Egyptians.",["extensive","extensively","extension","extending"],1,"동명사(studying)를 꾸미는 건 부사."]]},
+{id:"u12",name:"U12 분사",qs:[
+["We cannot approve the plan ___ the deadline without valid reasons.",["extending","extended","extensive","extends"],0,"plan을 꾸미며 뒤에 목적어 → 현재분사."],
+["___ to invest in product development, SODA Foods reduced its advertising expenses.",["Preference","Preferring","Preferred","Prefer"],1,"분사구문, 회사가 '선호하는' 능동 → Preferring."],
+["Videos ___ to the Halton Media Festival must not exceed 10 minutes in length.",["submitting","submitted","are submitted","submission"],1,"영상은 '제출되는' 것 → 과거분사."],
+["The company outing was postponed due to ___ weather conditions.",["worsening","worst","worsens","worsen"],0,"명사 앞 형용사 자리, 악화되고 있는 → 현재분사."],
+["Our staff members are highly ___ to provide professional customer service in various situations.",["interested","available","capable","qualified"],3,"be qualified to do. capable은 of -ing."],
+["Please return the tickets ___ after the event to the office.",["remain","remainder","remained","remaining"],3,"tickets 뒤에서 꾸미는 자동사 분사 → remaining(남은)."],
+["Despite strong sales, the company's profits were ___ during the last quarter.",["disappoint","to disappoint","disappointing","disappointed"],2,"이익이 실망을 '주는' 것 → disappointing."],
+["As ___ in the contract, the tenants must pay rent on the first day of every month.",["state","stated","stating","statement"],1,"As stated in ~: ~에 명시된 대로."],
+["Exposure to direct sunlight may cause ___ damage to the Bellagio leather sofa.",["lasting","covering","existing","repeating"],0,"lasting damage: 오래가는 손상."],
+["Cosmo Airlines offered the ___ brochure to inform passengers of the recent policy changes.",["allowed","updated","advanced","limited"],1,"정책 변경을 알리는 '업데이트된' 안내서."]]},
+{id:"d3",name:"DAY 3 Actual Test",qs:[
+["Please accept the ___ gift voucher for subscribing to our premium service.",["enclose","enclosed","enclosing","enclosure"],1,"enclosed: 동봉된."],
+["The flexible schedule allows employees ___ a better work-life balance.",["enjoyable","enjoy","to enjoy","are enjoying"],2,"allow 목적어 to do."],
+["___ production costs, EZM Manufacturing has introduced new automated machines.",["To reduce","Reduce","Reduces","Having reduced"],0,"목적의 to부정사: 생산비를 줄이기 위해."],
+["Xpeed Logistics is committed to ___ products on time and in perfect condition.",["delivery","deliver","delivered","delivering"],3,"be committed to + 동명사(목적어 products 있음)."],
+["___ process an exchange, the defective product must be inspected first.",["Given that","In order to","Owing to","By the time"],1,"뒤에 동사원형 → In order to."],
+["Attendees ___ online in advance receive a confirmation e-mail within minutes.",["register","to register","registering","registration"],2,"동사 receive가 따로 있음 → Attendees를 꾸미는 현재분사."],
+["The research division ___ to develop a more energy-efficient model by the end of the year.",["announces","predicts","plans","considers"],2,"plan to do. consider는 동명사."],
+["Passengers are ___ to fasten their seatbelts and to turn off their electronic devices during takeoff and landing.",["considered","suggested","explained","expected"],3,"be expected to do."],
+["Customers found the new online payment system ___ at first, but they became used to it over time.",["confused","confusing","confusion","confuse"],1,"find 목적어 + 형용사. 시스템이 혼란을 '주는' → confusing."],
+["After ___ herself to the committee, Ms. Moreau began her presentation at the business forum.",["introduce","introducing","introduced","introduction"],1,"전치사 After + 목적어(herself) → 동명사."],
+["Wander Plus reserves the right ___ promotional rates at any time without prior notice.",["to adjust","adjusting","adjustment","is adjusting"],0,"the right to do: ~할 권리."],
+["The supervisor recommended ___ the safety guidelines thoroughly before beginning the task.",["review","reviewing","reviewed","to review"],1,"recommend + 동명사."],
+["The marketing team is in the process of ___ advertisements for the upcoming campaign.",["design","designed","designing","designer"],2,"전치사 of + 목적어 → 동명사."],
+["___ employee performance usually takes place at the end of each quarter.",["Evaluate","Evaluation","Evaluating","To evaluate"],2,"주어 자리 + 목적어(employee performance) → 동명사. 명사 Evaluation이면 of가 필요."],
+["While they were staying at the resort, guests were ___ with the quality of the hotel's service.",["checked","discovered","accomplished","impressed"],3,"be impressed with: ~에 감명받다."],
+["After completing the training course, interns are ___ to apply for full-time positions.",["beneficial","eligible","responsible","capable"],1,"be eligible to do: ~할 자격이 있다."]]},
+{id:"u13",name:"U13 시간/장소 전치사",qs:[
+["Office rents are generally higher when located ___ central business districts.",["from","down","of","in"],3,"지역 안 → in."],
+["The Riverdale Outdoor Market operates ___ noon to sunset on weekends.",["over","next","from","like"],2,"from A to B."],
+["All departments must submit performance evaluation reports ___ 4:00 P.M. today.",["until","to","over","by"],3,"일회성 완료의 기한 → by. until은 계속."],
+["Please renew your membership ___ the next 30 days to avoid service interruption.",["within","about","until","following"],0,"within + 기간: ~ 이내에."],
+["Peter Mann's film was selected to be ___ the finalists at the international film festival.",["from","upon","among","beyond"],2,"among + 복수 명사: ~ 중 하나."],
+["Tourists can find souvenir shops ___ Beach Road near the seaside hotels.",["through","here","inside","along"],3,"길을 따라 → along."],
+["Because of maintenance, the train will pass ___ Riverside Station without stopping.",["toward","through","with","along"],1,"pass through: ~을 통과하다."],
+["Rental vehicles must be dropped off at the correct location ___ regular business hours.",["during","down","like","than"],0,"during + 특정 기간."],
+["___ relocating to London, Mr. Carter had worked as a curator at the Paris History Museum.",["Before","Since","Although","Without"],0,"과거완료(had worked) → 이주 '전'에."],
+["All documents submitted to the Human Resources Department will be stored ___ the end of this year.",["until","by","during","when"],0,"보관이 계속 → until."]]},
+{id:"u14",name:"U14 기타 전치사",qs:[
+["The safety policy applies to all employees ___ position or seniority.",["regardless of","in addition","despite","according to"],0,"regardless of: ~와 관계없이."],
+["There are several factors to consider when preparing ___ a presentation.",["for","on","up","over"],0,"prepare for: ~을 준비하다."],
+["The package addressed to Ms. O'Connor was delivered ___ anyone checking the contents.",["along","without","until","inside"],1,"without + 의미상 주어 + -ing: 아무도 확인하지 않은 채."],
+["The cafeteria ___ disposable cups with reusable ones to reduce waste.",["removed","replaced","stored","purchased"],1,"replace A with B: A를 B로 교체하다."],
+["The gallery store sells replicas of artwork by famous regional artists, ___ Hana Lee and Thomas Park.",["included","include","including","to include"],2,"including: ~을 포함하여(전치사)."],
+["___ the increase in demand, the factory will extend its operating hours.",["With","Beyond","At","Near"],0,"With + 명사: ~ 때문에, ~에 따라."],
+["Customers were requested to refrain ___ bringing outside food into the theater.",["from","by","against","yet"],0,"refrain from -ing."],
+["Concerns ___ the environmental impact have delayed the approval process for the factory construction.",["excluding","during","following","regarding"],3,"regarding: ~에 관한."],
+["All visitors to the laboratory must ___ with the safety guidelines posted at the entrance.",["attend","comply","apply","enter"],1,"comply with: ~을 준수하다."],
+["The manager's ___ for remote work requests is required before employees change their schedules.",["suggestion","approval","favor","opinion"],1,"approval for: ~에 대한 승인."]]},
+{id:"u15",name:"U15 부사절 접속사",qs:[
+["___ Mr. Jenkins applied for the position last week, he has not received a response yet.",["Even though","Whereas","Instead of","Nevertheless"],0,"양보: 지원했는데도 아직 답이 없다."],
+["Some customers prefer shopping online ___ others still enjoy visiting stores.",["unless","because","while","whether"],2,"대조의 while: 반면에."],
+["___ the rain stops by noon, the afternoon outdoor event will take place indoors.",["Except","Unless","Because","Rather"],1,"비가 그치지 '않으면' 실내에서."],
+["___ unexpected delays in production, the launch of the new model has been postponed.",["Furthermore","Owing to","Since","Even if"],1,"뒤에 명사구 → 전치사 Owing to."],
+["Please submit the application form today ___ we can process your request quickly.",["instead of","so that","in order to","as if"],1,"뒤에 절 + 목적 → so that."],
+["The office will remain closed ___ the maintenance work is fully completed.",["during","until","though","since"],1,"완료될 때까지 계속 닫힘 → until."],
+["___ your account has been created, a welcome e-mail will be sent shortly.",["Because of","Instead","Now that","In fact"],2,"Now that + 절: 이제 ~했으니."],
+["___ receiving negative reviews, Olio Cosmetics' skincare product sold out within days.",["Although","However","Otherwise","Despite"],3,"뒤에 동명사구 → 전치사 Despite."],
+["The company's profits have grown significantly ___ it automated several production processes.",["while","during","since","for"],2,"현재완료 + since + 과거시제 절."],
+["The construction of the new office will start ___ the municipal permits are approved.",["as well as","above all","immediately","as soon as"],3,"as soon as + 절: ~하자마자."]]},
+{id:"d4",name:"DAY 4 Actual Test",qs:[
+["Rest areas and information desks are located ___ the shopping mall.",["among","besides","between","throughout"],3,"throughout: ~ 곳곳에."],
+["___ the upcoming safety inspection, all staff members are required to arrive 30 minutes early this Friday.",["Because","Due to","Therefore","While"],1,"뒤에 명사구 → 전치사 Due to."],
+["The security guard remained on duty ___ the end of the last employee's shift.",["until","by","despite","in"],0,"remain(계속) → until."],
+["___ you have submitted your expense report, please notify Mr. Takeda via e-mail.",["In addition to","As well as","Instead of","As soon as"],3,"뒤에 절 → 접속사 As soon as."],
+["___ previous leadership experience is preferred, it is not mandatory for the department head role.",["Otherwise","Although","Despite","Regarding"],1,"뒤에 절 + 양보 → Although."],
+["The tour package costs $850 per person, ___ accommodations and meals.",["following","alongside","within","including"],3,"including: ~ 포함."],
+["___ last-minute technical issues, the release of the mobile app will proceed as planned.",["Prior to","However","In spite of","Yet"],2,"문제에도 불구하고 예정대로 → In spite of."],
+["A journalist for the Kingston Herald recently interviewed Daniel Cho ___ his latest book.",["among","about","like","except"],1,"about: ~에 관해."],
+["Ms. Takahashi will begin her speech at 2:30 P.M. ___ 2:00 P.M., as originally planned.",["now","on","when","instead of"],3,"원래 2시 대신 2시 30분 → instead of."],
+["The technician explained the procedure again ___ some employees were still confused.",["so that","even though","because","unless"],2,"아직 혼란스러워해서 다시 설명 → because."],
+["___ the recent budget cuts, the department achieved remarkable progress.",["Consider","Considering","Considered","Considers"],1,"Considering + 명사: ~을 고려하면."],
+["The committee decided to ___ with the plans to open a new branch in Seoul.",["proceed","delay","prevent","finalize"],0,"proceed with: ~을 진행하다. 나머지는 with 없이 목적어를 받음."],
+["___ Ms. Lin approved the proposal, Mr. Patel, the finance director, strongly opposed it.",["Otherwise","Because","Whereas","Unless"],2,"대조 → Whereas."],
+["The guest presenter ___ the Global Marketing Leaders Summit will be revealed on Tuesday, May 9.",["among","for","about","by"],1,"the presenter for ~: ~의 발표자."],
+["Harper Home Goods rearranged its layout ___ shoppers can find items more easily.",["so that","to allow","due to","in part"],0,"뒤에 절 + 목적 → so that."],
+["___ you are a registered user, you will not be granted access to the company's internal database.",["As if","Unless","Now that","Despite"],1,"등록 사용자가 아니면 → Unless."]]},
+{id:"u16",name:"U16 접속사·명사절",qs:[
+["Customers are welcome to either call our hotline for assistance ___ reach out via e-mail.",["and","or","but","nor"],1,"either A or B."],
+["Ms. Novak asked ___ the staff had reviewed the materials before the meeting.",["when","which","what","whose"],0,"뒤가 완전한 절 → when. which/what은 불완전한 절이 와야 해요."],
+["It is Mr. Priestly's job to verify ___ the submitted documents are authentic or not.",["why","whatever","whether","what"],2,"whether ~ or not."],
+["The instructions were very unclear, ___ the technician fixed the problem without difficulty.",["so","rather than","and","but"],3,"불분명했지만 문제없이 해결 → 역접 but."],
+["Mayfair Hospital's groundbreaking ceremony was attended by ___ stakeholders but also community members.",["either","both","not only","neither"],2,"not only A but also B."],
+["___ causes frequent delays at the factory is the outdated equipment.",["That","Whether","What","Whichever"],2,"주어 빠진 불완전한 절을 이끄는 명사절 → What."],
+["The training session will focus on ___ to communicate effectively in the workplace.",["how","that","where","why"],0,"how to do: ~하는 방법."],
+["___ the finance department and the legal team will participate in the upcoming negotiations.",["Each","Either","Both","What"],2,"both A and B, 복수 동사."],
+["The final project report, which included a detailed analysis, was comprehensive yet ___ to understand.",["easy","easily","easiness","ease"],0,"be동사 뒤 형용사, comprehensive와 병렬."],
+["The record shows that the machines on the fifth floor ___ more efficiently after the upgrade.",["operates","operating","operation","operate"],3,"that절 주어 machines(복수) → operate."]]},
+{id:"u17",name:"U17 관계사",qs:[
+["The railway station ___ was built in the 19th century is still in use today.",["there","which","where","each"],1,"주어 빠진 관계절 + 사물 → which."],
+["Participants who ___ the workshop can download the lecture notes online.",["attends","attendance","to attend","attend"],3,"선행사 participants(복수) → attend."],
+["Members ___ have completed the orientation will receive their certificates tomorrow.",["those","they","ones","who"],3,"사람 선행사 + 주격 관계대명사."],
+["Virgo Comics will send reminders to customers ___ subscriptions have expired.",["which","their","whose","when"],2,"customers의 구독 → 소유격 whose."],
+["The historical site ___ we visited last summer is now closed for restoration work.",["that","whether","what","and"],0,"목적어 빠진 관계절 → that."],
+["The warehouse in ___ the company stores raw materials requires additional security.",["where","that","which","what"],2,"전치사 뒤 관계대명사 → which (that 불가)."],
+["EQ Metro Rail operates in a region ___ public transportation is not well developed.",["where","that","or","with"],0,"장소 + 완전한 절 → where."],
+["The report that you submitted yesterday contains several sections ___ require revision.",["what","that","where","how"],1,"주어 빠진 관계절 → that."],
+["Free admission is granted to ___ who purchase tickets online in advance.",["those","anyone","someone","other"],0,"those who + 복수 동사: ~하는 사람들."],
+["Central General Hospital uses a system ___ patient records are updated automatically.",["each","in which","that","which"],1,"뒤가 완전한 절 → 전치사+관계대명사 in which."]]},
+{id:"u18",name:"U18 비교 구문",qs:[
+["The GPS system is as ___ as more expensive models on the market.",["accurate","accurately","accuracy","more accurate"],0,"as 원급 as, be동사 보어 → 형용사."],
+["The building design is ___ more attractive to look at in person than in photos.",["just","further","much","any"],2,"비교급 강조 much."],
+["Guests are requested to check out no ___ than 11:00 A.M. in order to avoid additional charges.",["late","later","lateness","latest"],1,"no later than: 늦어도 ~까지."],
+["Of all the solutions proposed during yesterday's meeting, Mr. Matson's was by far the ___.",["practical","more practical","practically","most practical"],3,"by far the + 최상급."],
+["The company reduced advertising costs, yet its brand awareness grew even ___.",["strong","stronger","strongly","strongest"],1,"even + 비교급, grow + 형용사."],
+["___ than one-third of the city's residents use public transportation daily.",["Many","Much","More","Most"],2,"than 앞 → 비교급 More."],
+["The survey indicates that customers who receive quick responses are more satisfied with their purchases ___ those who wait longer.",["as","than","because","while"],1,"more ~ than."],
+["Please confirm your attendance as ___ as possible to secure a seat at the seminar.",["long","soon","highly","well"],1,"as soon as possible."],
+["Our delivery truck now runs much ___ with the newly installed engine.",["smooth","smoothly","most smooth","more smoothly"],3,"much + 비교급, 동사 runs 수식 → 부사 비교급."],
+["O'Neil Delivery's service is ___ more reliable than that of smaller competitors in the industry.",["far","very","rather","highly"],0,"비교급 강조 far. very는 비교급 못 꾸밈."]]},
+{id:"d5",name:"DAY 5 Actual Test",qs:[
+["Mr. Schneider's proposal is interesting, ___ it needs more data to support it.",["so","also","even","but"],3,"흥미롭지만 데이터 부족 → but."],
+["The accounting team will ___ approve the budget report or request revisions.",["both","either","rather","neither"],1,"either A or B."],
+["Please let us know ___ the new policy will affect current contract holders.",["although","if","unless","since"],1,"know의 목적어 명사절 if(~인지)."],
+["The C-3000 microwave ___ has recently completed testing meets the required safety standards.",["that","what","in which","whose"],0,"주어 빠진 관계절 → that."],
+["After the recent redesign, the Web site performs much ___ than before.",["efficiently","efficient","more efficiently","most efficient"],2,"much + 비교급 + than, 동사 수식 → 부사."],
+["The management team at Lyden Apparel is determining ___ stores will open overseas next year.",["any","which","other","each"],1,"명사절 의문형용사 which + 명사: 어느 매장이."],
+["This version of the software is ___ updated of all the packages available online.",["much","the most","more","many"],1,"of all ~ → 최상급."],
+["Mr. Singh revised the document carefully and ___ it to the review board on time.",["submits","submitting","submitted","has submitted"],2,"and로 revised(과거)와 병렬 → submitted."],
+["We are not sure ___ the CEO will attend the seminar or send a representative.",["whether","which","because","where"],0,"whether A or B."],
+["The interns completed their assignments ___ as the full-time personnel.",["quicker","as quick","more quickly","as quickly"],3,"as 원급 as, 동사 수식 → 부사."],
+["Ms. Noblezada's strategy is not only cost-effective ___ easy to implement across all departments.",["so that","but also","and","yet"],1,"not only A but also B."],
+["All workers were asked to carefully examine ___ caused the delay in production.",["what","how","which","that"],0,"주어 빠진 명사절 → what."],
+["The second proposal by Nexo Tech was ___ more detailed than the first and was swiftly approved.",["very","usually","highly","far"],3,"비교급 강조 far."],
+["___ the director and her assistant will be joining the meeting later this afternoon.",["Not only","Both","Either","Between"],1,"both A and B, 복수 동사."],
+["Among all the presentations given at the conference, Dr. Kwan's was one of the ___.",["information","informative","most informative","most informatively"],2,"one of the + 최상급."],
+["Human Resources found a candidate ___ experience matched the job description perfectly.",["who","whose","whoever","to whom"],1,"candidate의 경력 → whose."]]}
+];
+const L="ABCD";
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const ALL={id:"all",name:"전체 144문제",qs:[]};
+SETS.forEach(s=>s.qs.forEach((q,i)=>ALL.qs.push({q,set:s.name,n:i+1})));
+const pool=[ALL,...SETS.map(s=>({id:s.id,name:s.name,qs:s.qs.map((q,i)=>({q,set:s.name,n:i+1}))}))];
+let st={};
+function start(setId,list){
+  const s=pool.find(p=>p.id===setId)||pool[1];
+  let qs=list||s.qs.slice();
+  if($("shuffle").checked) qs=qs.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]);
+  st={set:s.id,name:s.name,qs,i:0,ans:qs.map(()=>null),pick:null,done:false,retry:!!list};
+  store.set("toeic-set",s.id);renderSets();render();
+}
+function renderSets(){
+  $("sets").innerHTML=pool.map(p=>`<button data-s="${p.id}" aria-pressed="${p.id===st.set}">${esc(p.name)} <small>${p.qs.length}</small></button>`).join("");
+}
+function scoreTxt(){const a=st.ans.filter(x=>x!==null);const o=a.filter(x=>x.ok).length;$("score").innerHTML=`맞힌 수<br><b>${o}</b> / ${a.length} 풀음 · 총 ${st.qs.length}`}
+function render(){
+  scoreTxt();renderDots();
+  if(st.done) return renderResult();
+  const it=st.qs[st.i],[sent,opts,ans,why]=it.q,a=st.ans[st.i],locked=a!==null;
+  const filled=locked?`<span class="blank">${esc(opts[ans])}</span>`:`<span class="blank">${st.pick!==null?esc(opts[st.pick]):"&nbsp;"}</span>`;
+  const parts=sent.split("___").map(esc);
+  $("card").innerHTML=`<div class="meta"><span>${esc(it.set)} · ${it.n}번</span><span><b>${st.i+1}</b> / ${st.qs.length}</span></div>
+  <p class="q">${parts[0]}${filled}${parts[1]||""}</p>
+  <div class="choices">${opts.map((o,k)=>{let c="ch";if(locked){if(k===ans)c+=" right";else if(k===a.pick)c+=" wrong"}else if(k===st.pick)c+=" sel";
+    return `<button class="${c}" data-k="${k}" ${locked?"disabled":""}><span class="bub">${L[k]}</span>${esc(o)}</button>`}).join("")}</div>
+  <div class="fb ${locked?(a.ok?"ok show":"no show"):""}">${locked?`<strong>${a.ok?"정답!":"오답 — 정답은 ("+L[ans]+") "+esc(opts[ans])}</strong>${esc(why)}`:""}</div>
+  <div class="nav"><button class="btn" id="prev" ${st.i===0?"disabled":""}>← 이전</button>
+  ${!locked&&!$("instant").checked?`<button class="btn main" id="check" ${st.pick===null?"disabled":""}>채점하기</button>`:`<button class="btn main" id="next" ${!locked?"disabled":""}>${st.i===st.qs.length-1?"결과 보기":"다음 →"}</button>`}</div>
+  <p class="keys">키보드: 1~4 또는 A~D로 선택 · Enter 다음 · ← → 이동</p>`;
+}
+function renderDots(){
+  $("dots").innerHTML=st.qs.map((_,k)=>{const a=st.ans[k];return `<button class="dot ${a?(a.ok?"o":"x"):""} ${k===st.i&&!st.done?"cur":""}" data-d="${k}" aria-label="${k+1}번">${k+1}</button>`}).join("");
+}
+function choose(k){
+  if(st.done||st.ans[st.i]!==null) return;
+  st.pick=k;
+  if($("instant").checked) grade(); else render();
+}
+function grade(){
+  if(st.pick===null) return;
+  const ans=st.qs[st.i].q[2];st.ans[st.i]={pick:st.pick,ok:st.pick===ans};st.pick=null;
+  const key="toeic-wrong",w=store.get(key)||{},id=st.qs[st.i].set+"#"+st.qs[st.i].n;
+  if(st.ans[st.i].ok) delete w[id]; else w[id]=1; store.set(key,w);
+  render();
+}
+function go(k){if(k<0||k>=st.qs.length) return;st.i=k;st.pick=null;st.done=false;render()}
+function next(){if(st.i===st.qs.length-1){st.done=true;render()}else go(st.i+1)}
+function renderResult(){
+  const o=st.ans.filter(a=>a&&a.ok).length,n=st.qs.length,un=st.ans.filter(a=>!a).length;
+  const wrong=st.qs.map((it,k)=>({it,a:st.ans[k]})).filter(x=>x.a&&!x.a.ok);
+  $("card").innerHTML=`<div class="result"><div class="big">${o} / ${n}</div>
+  <p>${esc(st.name)}${st.retry?" (오답 다시 풀기)":""} · 정답률 ${Math.round(o/n*100)}%${un?` · 안 푼 문제 ${un}개`:""}</p>
+  <div class="nav">${wrong.length?`<button class="btn main" id="retry">틀린 ${wrong.length}문제 다시 풀기</button>`:""}<button class="btn" id="again">이 세트 처음부터</button></div>
+  ${wrong.length?`<div class="wl">${wrong.map(({it,a})=>{const[s,op,an,why]=it.q;return `<div>${esc(s.replace("___","_____"))}<br>내 답 (${L[a.pick]}) ${esc(op[a.pick])} → <em>(${L[an]}) ${esc(op[an])}</em><small>${esc(it.set)} ${it.n}번 · ${esc(why)}</small></div>`}).join("")}</div>`:`<p>전부 맞혔어요. 다른 단원도 도전해 보세요.</p>`}</div>`;
+  st.wrongList=wrong.map(x=>x.it);
+}
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button");if(!t) return;
+  if(t.dataset.s) start(t.dataset.s);
+  else if(t.dataset.k!==undefined) choose(+t.dataset.k);
+  else if(t.dataset.d!==undefined) go(+t.dataset.d);
+  else if(t.id==="prev") go(st.i-1);
+  else if(t.id==="next") next();
+  else if(t.id==="check") grade();
+  else if(t.id==="retry") start(st.set,st.wrongList);
+  else if(t.id==="again"||t.id==="restart") start(st.set);
+});
+$("instant").addEventListener("change",()=>{if(!st.done)render()});
+document.addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT"||e.metaKey||e.ctrlKey) return;
+  const k=e.key.toUpperCase(),opts=st.done?[]:st.qs[st.i].q[1];
+  let idx="1234".indexOf(k);if(idx<0)idx=L.indexOf(k);
+  if(idx>=0&&idx<opts.length&&k.length===1){choose(idx);return}
+  if(e.key==="Enter"){if(st.done)return;if(st.ans[st.i]!==null)next();else grade()}
+  else if(e.key==="ArrowRight"&&!st.done) go(st.i+1);
+  else if(e.key==="ArrowLeft"&&!st.done) go(st.i-1);
+});
+start(store.get("toeic-set")||"u10a");
+}
+</script>
+</body>
+</html>
